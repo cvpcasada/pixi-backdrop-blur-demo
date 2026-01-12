@@ -1,7 +1,9 @@
 import {
-  Application, Sprite,
+  Application,
+  Sprite,
   Texture,
-  RenderTexture
+  RenderTexture,
+  Rectangle,
 } from "pixi.js";
 import { BackdropBlurFilter, KawaseBlurFilter } from "pixi-filters";
 import { Player$ } from "./player";
@@ -41,21 +43,18 @@ window.Player$ = Player$;
   let bWidth = background.getLocalBounds().width * sc;
   let bHeight = background.getLocalBounds().height * sc;
   background.setSize(bWidth, bHeight);
-  
+
   const kawase = new KawaseBlurFilter({
-    strength: 15,
+    strength: 0,
     quality: 8,
   });
   kawase.resolution = app.renderer.resolution;
-  
+
   const renderTexture = RenderTexture.create({
     width: bWidth,
     height: bHeight,
     resolution: app.renderer.resolution,
   });
-  
-  
-  
 
   app.renderer.render({ container: background, target: renderTexture });
 
@@ -68,37 +67,45 @@ window.Player$ = Player$;
 
   // Apply backdrop blur filter to the rendered sprite instead
   const backdropBlur = new BackdropBlurFilter({
-    quality: 20,
+    quality: 15,
     antialias: true,
     resolution: "inherit",
-    strength: 30,
+    strength: 80,
   });
 
   // Create a white semi-transparent square
   const square = new Sprite(Texture.WHITE);
   square.setSize(300, 300);
   // Center the square's anchor point
-  square.alpha = 0.6;
+  square.alpha = 0.05;
   // square.tint = 0x0000;
   square.anchor.set(0.5); // Half of width/height to center the anchor
+
+  square.filterArea = new Rectangle(
+    -square.width / 2,
+    -square.height / 2,
+    square.width,
+    square.height
+  );
+
   square.filters = [backdropBlur];
+
   // Add the square to the stage
   app.stage.addChild(square);
 
-  const backgroundScale = () => {
-    let backgroundBounds = background.getLocalBounds();
-    return coverScale(backgroundBounds, app.screen);
-  };
+  // const backgroundScale = () => {
+  //   let backgroundBounds = background.getLocalBounds();
+  //   return coverScale(backgroundBounds, app.screen);
+  // };
 
   const positionBackground = () => {
     let newScale = coverScale(renderSprite.getLocalBounds(), app.screen);
-    let offsetScale = 0.02 * kawase.strength;
+    let offsetScale = 0.02 * 5;
     // let offsetScale = 0.005 * kawase.strength;
 
     renderSprite.scale.set(newScale + offsetScale);
     renderSprite.position.set(app.screen.width / 2, app.screen.height / 2);
 
-    
     // let pos = center(
     //   app.screen,
     //   center({ width: bWidth * newScale, height: bHeight * newScale })
@@ -145,8 +152,8 @@ window.Player$ = Player$;
 
   // Listen for animate update
   app.ticker.add((time) => {
-    kawase.strength = 15 * Math.abs(Math.sin(time.lastTime / 1000));
-    
+    kawase.strength = 5 * Math.abs(Math.sin(time.lastTime / 2000));
+
     positionStuff();
 
     app.renderer.render({ container: background, target: renderTexture });
