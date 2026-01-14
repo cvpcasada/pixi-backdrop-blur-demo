@@ -2,12 +2,13 @@ import {
   Application,
   Sprite,
   Texture,
-  RenderTexture,
-  Rectangle,
+  RenderTexture
 } from "pixi.js";
 import { BackdropBlurFilter, KawaseBlurFilter } from "pixi-filters";
 import { Player$ } from "./player";
+import { createRectanglesGraphics } from "./render-rectangles";
 
+// @ts-expect-error globalThis is not typed
 window.Player$ = Player$;
 
 (async () => {
@@ -29,10 +30,14 @@ window.Player$ = Player$;
   // Append the application canvas to the document body
   document.getElementById("pixi-container")!.appendChild(app.canvas);
 
+  // Create and add the rectangles graphics to the stage
+  const rectanglesGraphics = createRectanglesGraphics();
+  
+
   // Load the background texture
   // const bgTexture = await Assets.load<Texture>("/assets/bg.jpeg");
 
-  const bgResource = await loadImageAsResource("/assets/bg.jpeg");
+  const bgResource = await loadImageAsResource("/assets/bg.png");
   const bgTexture = createTextureFromImageResource(bgResource, {
     fit: true,
   });
@@ -62,37 +67,24 @@ window.Player$ = Player$;
   renderSprite.anchor.set(0.5);
   app.stage.addChild(renderSprite);
   // renderSprite.cacheAsTexture(true);
-  renderSprite.filters = [kawase];
+  // renderSprite.filters = [kawase];
   // app.stage.addChild(background);
 
   // Apply backdrop blur filter to the rendered sprite instead
   const backdropBlur = new BackdropBlurFilter({
-    quality: 15,
+    quality: 4,
     antialias: true,
     resolution: "inherit",
-    strength: 80,
+    strength: 8,
   });
 
-  // Create a white semi-transparent square
-  const square = new Sprite(Texture.WHITE);
-  square.setSize(300, 300);
-  // Center the square's anchor point
-  square.alpha = 0.05;
-  // square.tint = 0x0000;
-  square.anchor.set(0.5); // Half of width/height to center the anchor
-
-  square.filterArea = new Rectangle(
-    -square.width / 2,
-    -square.height / 2,
-    square.width,
-    square.height
-  );
-
-  square.filters = [backdropBlur];
-
+  
   // Add the square to the stage
-  app.stage.addChild(square);
+  // app.stage.addChild(square);
 
+  rectanglesGraphics.filters = [backdropBlur];
+
+  app.stage.addChild(rectanglesGraphics);
   // const backgroundScale = () => {
   //   let backgroundBounds = background.getLocalBounds();
   //   return coverScale(backgroundBounds, app.screen);
@@ -143,7 +135,6 @@ window.Player$ = Player$;
   // Function to center the background
   const positionStuff = () => {
     positionBackground();
-    square.position.set(app.screen.width / 2, app.screen.height / 2);
   };
 
   positionStuff();
@@ -152,7 +143,7 @@ window.Player$ = Player$;
 
   // Listen for animate update
   app.ticker.add((time) => {
-    kawase.strength = 5 * Math.abs(Math.sin(time.lastTime / 2000));
+    // kawase.strength = 5 * Math.abs(Math.sin(time.lastTime / 2000));
 
     positionStuff();
 
