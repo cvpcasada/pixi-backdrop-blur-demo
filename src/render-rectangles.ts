@@ -55,10 +55,9 @@ export function createRectanglesGraphics(): Graphics {
     }
 
     // Set fill color to white and draw the polygon
-    graphics.fill({ color: 0xffffff, alpha: 0.1 }); // White fill
+    graphics.fill({ color: 0x000, alpha: 0.1 }); // White fill
     graphics.poly(polygonPoints);
   }
-
 
   // Calculate bounding box from all rectangles
   let minX = Infinity;
@@ -87,12 +86,7 @@ export function createRectanglesGraphics(): Graphics {
   }
 
   // note to self, we should probably clamp this to canvas size
-  graphics.filterArea = new Rectangle(
-    minX,
-    minY,
-    maxX - minX,
-    maxY - minY
-  );
+  graphics.filterArea = new Rectangle(minX, minY, maxX - minX, maxY - minY);
 
   return graphics;
 }

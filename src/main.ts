@@ -1,12 +1,12 @@
-import {
-  Application,
-  Sprite,
-  Texture,
-  RenderTexture
-} from "pixi.js";
-import { BackdropBlurFilter, KawaseBlurFilter } from "pixi-filters";
+import { Application, Container, Sprite, RenderTexture } from "pixi.js";
+import { KawaseBlurFilter } from "pixi-filters";
 import { Player$ } from "./player";
-import { createRectanglesGraphics } from "./render-rectangles";
+import {
+  coverScale,
+  createTextureFromImageResource,
+  loadImageAsResource,
+} from "./utils";
+import { KeyframeRenderer } from "./text-masking-renderer";
 
 // @ts-expect-error globalThis is not typed
 window.Player$ = Player$;
@@ -29,10 +29,6 @@ window.Player$ = Player$;
 
   // Append the application canvas to the document body
   document.getElementById("pixi-container")!.appendChild(app.canvas);
-
-  // Create and add the rectangles graphics to the stage
-  const rectanglesGraphics = createRectanglesGraphics();
-  
 
   // Load the background texture
   // const bgTexture = await Assets.load<Texture>("/assets/bg.jpeg");
@@ -66,71 +62,14 @@ window.Player$ = Player$;
   const renderSprite = new Sprite(renderTexture);
   renderSprite.anchor.set(0.5);
   app.stage.addChild(renderSprite);
-  // renderSprite.cacheAsTexture(true);
-  // renderSprite.filters = [kawase];
-  // app.stage.addChild(background);
-
-  // Apply backdrop blur filter to the rendered sprite instead
-  const backdropBlur = new BackdropBlurFilter({
-    quality: 4,
-    antialias: true,
-    resolution: "inherit",
-    strength: 8,
-  });
-
-  
-  // Add the square to the stage
-  // app.stage.addChild(square);
-
-  rectanglesGraphics.filters = [backdropBlur];
-
-  app.stage.addChild(rectanglesGraphics);
-  // const backgroundScale = () => {
-  //   let backgroundBounds = background.getLocalBounds();
-  //   return coverScale(backgroundBounds, app.screen);
-  // };
 
   const positionBackground = () => {
     let newScale = coverScale(renderSprite.getLocalBounds(), app.screen);
     let offsetScale = 0.02 * 5;
-    // let offsetScale = 0.005 * kawase.strength;
 
     renderSprite.scale.set(newScale + offsetScale);
     renderSprite.position.set(app.screen.width / 2, app.screen.height / 2);
-
-    // let pos = center(
-    //   app.screen,
-    //   center({ width: bWidth * newScale, height: bHeight * newScale })
-    // );
-    // background.pivot.set(-pos.x, -pos.y);
-
-    // let offset = 0.005 * kawase.strength;
-    // let scale = backgroundScale() + offset;
-    // bgContainerContainer.scale.set(scale);
-
-    // let pos = center(app.screen, center(bgContainerContainer));
-    // bgContainerContainer.pivot.set(-pos.x, -pos.y);
-
-    // bgContainer.pivot.set(
-    //   app.screen.width / 2,
-    //   app.screen.height / 2,
-    // )
-    // background.pivot.set(
-    //   app.screen.width / 2,
-    //   app.screen.height / 2,
-    // )
-    // background.anchor.set(0.5);
-    // bgContainer.updateTransform({
-    //   x: app.screen.width / 2,
-    //   y: app.screen.height / 2,
-    //   scaleX: scale,
-    //   scaleY: scale,
-    // });
-    // bgContainer.setSize(app.screen.width, app.screen.height);
   };
-
-  positionBackground();
-  // bgContainer.cacheAsTexture(true);
 
   // Function to center the background
   const positionStuff = () => {
@@ -141,108 +80,33 @@ window.Player$ = Player$;
 
   app.renderer.on("resize", positionStuff);
 
-  // Listen for animate update
-  app.ticker.add((time) => {
-    // kawase.strength = 5 * Math.abs(Math.sin(time.lastTime / 2000));
+  // Create container for keyframe-animated objects
+  const keyframeContainer = new Container({isRenderGroup: true});
+  app.stage.addChild(keyframeContainer);
 
+  // Initialize keyframe renderer
+  const keyframeRenderer = new KeyframeRenderer(keyframeContainer);
+
+  // Track elapsed time for animation
+  let elapsedTime = keyframeRenderer.getStartTime();
+  const animationDuration = keyframeRenderer.getDuration();
+  const isLooping = true;
+
+  // animate stuff
+  app.ticker.add((ticker) => {
     positionStuff();
 
-    app.renderer.render({ container: background, target: renderTexture });
-    // background.updateCacheTexture();
-  });
-})();
+    // Update elapsed time
+    elapsedTime += ticker.deltaMS / 1000;
 
-type Point = {
-  x: number;
-  y: number;
-};
-
-type Dimension = {
-  width: number;
-  height: number;
-};
-
-export function resizeToCover(
-  obj: Dimension,
-  maxDimension: Dimension
-): Dimension {
-  // Calculate scaling factors for width and height
-  const scale = Math.max(
-    Math.ceil((maxDimension.width / obj.width) * 1e3) / 1e3,
-    Math.ceil((maxDimension.height / obj.height) * 1e3) / 1e3
-  );
-
-  return {
-    width: Math.ceil(obj.width * scale),
-    height: Math.ceil(obj.height * scale),
-  };
-}
-
-export function coverScale(obj: Dimension, maxDimension: Dimension) {
-  return Math.max(
-    maxDimension.width / obj.width,
-    maxDimension.height / obj.height
-  );
-}
-
-export function lerp(min: number, max: number, progress: number) {
-  return min + (max - min) * progress;
-}
-
-function toFixed(num: number, places = 0) {
-  return Math.round(num * 10 ** places) / 10 ** places;
-}
-
-export function center(
-  container: Dimension,
-  cursor: Point = { x: 0, y: 0 },
-  scale: number = 1
-) {
-  let newX = container.width / 2 - cursor.x * scale;
-  let newY = container.height / 2 - cursor.y * scale;
-
-  return { x: newX, y: newY };
-}
-
-export function createTextureFromImageResource(
-  resource: ImageBitmap,
-  options?: ImageBitmapOptions & { fit?: boolean; skipCache?: boolean }
-) {
-  if (options?.fit && options?.resizeWidth && options?.resizeHeight) {
-    let imageAspectRatio = resource.width / resource.height;
-    let canvasAspectRatio = options.resizeWidth / options.resizeHeight;
-    let drawWidth = options.resizeWidth,
-      drawHeight = options.resizeHeight;
-    let offsetX = 0,
-      offsetY = 0;
-    if (imageAspectRatio > canvasAspectRatio) {
-      drawWidth = options.resizeHeight * imageAspectRatio;
-      offsetX = (options.resizeWidth - drawWidth) / 2;
-    } else {
-      drawHeight = options.resizeWidth / imageAspectRatio;
-      offsetY = (options.resizeHeight - drawHeight) / 2;
+    // Loop animation if enabled
+    if (isLooping && elapsedTime > animationDuration) {
+      elapsedTime = keyframeRenderer.getStartTime();
     }
 
-    let canvas = new OffscreenCanvas(options.resizeWidth, options.resizeHeight);
-    let ctx = canvas.getContext("2d");
-    ctx!.drawImage(resource, offsetX, offsetY, drawWidth, drawHeight);
+    // Update keyframe renderer with current time
+    keyframeRenderer.update(elapsedTime);
 
-    return Texture.from(
-      {
-        resource: canvas.transferToImageBitmap(),
-      },
-      options?.skipCache
-    );
-  } else {
-    return Texture.from({
-      resource,
-    });
-  }
-}
-
-export async function loadImageAsResource(dataOrUrl: string) {
-  let blob = await fetch(
-    dataOrUrl.startsWith("data:") ? dataOrUrl : dataOrUrl
-  ).then((res) => res.blob());
-  return createImageBitmap(blob);
-}
+    app.renderer.render({ container: background, target: renderTexture });
+  });
+})();

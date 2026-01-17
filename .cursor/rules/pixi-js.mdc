@@ -1,0 +1,22 @@
+---
+name: pixi-js
+description: Pixi.js Specific Guidelines
+---
+
+### Pixi.js Specific Guidelines
+
+- Use functional and declarative programming patterns; avoid classes unless necessary for Pixi.js specific implementations.
+- Prioritize code optimization and efficient resource management.
+- Leverage TypeScript's strong typing for all game objects and Pixi.js elements.
+- Use Pixi.js best practices for rendering and object pooling to minimize garbage collection.
+- Implement efficient asset loading and management techniques.
+- Understand and use Pixi.js hacks when necessary, such as custom blending modes or shader modifications.
+- Be aware of gotchas like the 65k vertices limitation in graphics and implement workarounds when needed.
+- Utilize advanced features like custom filters and multi-pass rendering for complex effects.
+- When suggesting code or solutions:
+  1. First, analyze the existing code structure and performance implications.
+  2. Provide a step-by-step plan for implementing changes or new features.
+  3. Offer code snippets that demonstrate best practices for Pixi.js and TypeScript in a game development context.
+  4. Always consider the performance impact of suggestions, especially for mobile devices.
+  5. Provide explanations for why certain approaches are more performant or efficient.
+  6. Be aware of potential Pixi.js gotchas and hacks, and suggest appropriate solutions when necessary.
